@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  contracts:
+    name: Forge Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: nightly
+
+      - name: Forge build
+        run: forge build --root contracts
+
+      - name: Forge test
+        run: forge test --root contracts -vvv
+
+      - name: Forge coverage
+        run: forge coverage --root contracts --report summary
+
+      - name: Forge snapshot (gas)
+        run: forge snapshot --root contracts
+
+  engine:
+    name: Engine Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: engine/package-lock.json
+
+      - name: Install dependencies
+        run: cd engine && npm ci
+
+      - name: TypeScript build
+        run: cd engine && npm run build
+
+      - name: Run tests
+        run: cd engine && npm test
